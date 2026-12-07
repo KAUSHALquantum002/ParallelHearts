@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 
-const INK = "#3A1E52";
-const SKIN = "#F4BE8E";
-const BUB = "#0B98B8";
-const MUN = "#F2367F";
-const SUN = "#FFC22E";
+export const INK = "#3A1E52";
+export const SKIN = "#F4BE8E";
+export const BUB = "#0B98B8";
+export const MUN = "#F2367F";
+export const SUN = "#FFC22E";
 
 type P = { x: number; y: number; s?: number };
 
@@ -53,7 +53,7 @@ export function Heart({ x, y, s = 1, fill = MUN }: P & { fill?: string }) {
   );
 }
 
-function Frame({ bg, children }: { bg: string; children: ReactNode }) {
+export function Frame({ bg, children }: { bg: string; children: ReactNode }) {
   return (
     <svg viewBox="0 0 160 110" className="w-full h-auto block" role="img">
       <rect x={1.5} y={1.5} width={157} height={107} rx={14} fill={bg} stroke={INK} strokeWidth={2.5} />
@@ -63,9 +63,9 @@ function Frame({ bg, children }: { bg: string; children: ReactNode }) {
   );
 }
 
-const sk = { stroke: INK, strokeWidth: 1.6, strokeLinejoin: "round" as const };
+export const sk = { stroke: INK, strokeWidth: 1.6, strokeLinejoin: "round" as const };
 
-export const scenes: Record<string, () => ReactNode> = {
+export const baseScenes: Record<string, () => ReactNode> = {
   vizag: () => (
     <Frame bg="#BFF1FF">
       <circle cx={130} cy={22} r={11} fill={SUN} {...sk} />

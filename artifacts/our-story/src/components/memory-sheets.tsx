@@ -11,7 +11,7 @@ import {
 } from "@workspace/api-client-react";
 import type { Memory } from "@workspace/api-client-react";
 import { chapterById, allChapters, type Chapter } from "@/lib/story";
-import { scenes } from "@/components/scenes";
+import { scenes } from "@/components/scene-registry";
 
 function useAuthor() {
   const [author, setAuthor] = useState(() => localStorage.getItem("story-author") || "Munnu");

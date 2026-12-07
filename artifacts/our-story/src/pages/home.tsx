@@ -1,9 +1,12 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ChevronDown, NotebookPen } from "lucide-react";
 import { useGetMemorySummary, getGetMemorySummaryQueryKey } from "@workspace/api-client-react";
-import { rows, meeting, together, type Chapter } from "@/lib/story";
-import { scenes, Boy, Girl, Heart } from "@/components/scenes";
+import { rows, meeting, together, distanceRows, timeDiff, videoCalls, reunion, wedding, weddingMoments, finale, type Chapter, type Row } from "@/lib/story";
+import { Boy, Girl, Heart } from "@/components/scenes";
+import { scenes } from "@/components/scene-registry";
+import { Mandap } from "@/components/scenes-more";
+import { BangaloreBand, ScriptDrift, Petals } from "@/components/extras";
 import { CheckpointSheet, AllMemoriesSheet } from "@/components/memory-sheets";
 
 type Counts = Record<string, number>;
@@ -43,10 +46,11 @@ function StoryCard({ chapter, count, side, onOpen }: { chapter: Chapter; count: 
       viewport={{ once: true, margin: "-60px" }}
       transition={{ type: "spring", stiffness: 120, damping: 16 }}
       whileTap={{ scale: 0.96 }}
-      className="relative w-full text-left bg-card sticker rounded-[18px] p-1.5 sm:p-2.5"
+      className={`relative w-full text-left bg-card sticker rounded-[18px] p-1.5 sm:p-2.5 ${chapter.badge ? "outline-dashed outline-2 outline-offset-4 outline-mun" : ""}`}
     >
       <Scene />
       <div className="px-1 pt-1.5 pb-1">
+        {chapter.badge && <span className="inline-block mr-1 mb-1 rounded-full px-2 py-[1px] text-[10px] sm:text-xs font-extrabold border-2 border-dashed border-ink bg-cream">{chapter.badge}</span>}
         <span className={`inline-block ${yearBg} ${chapter.side ? "text-white" : ""} rounded-full px-2 py-[1px] text-[10px] sm:text-xs font-extrabold sticker-sm`}>{chapter.year}</span>
         <h3 className="font-display font-extrabold text-[15px] leading-[17px] sm:text-xl sm:leading-6 mt-1.5">{chapter.title}</h3>
         <p className="text-[11.5px] leading-[15px] sm:text-sm sm:leading-5 font-semibold text-muted-foreground mt-1">{chapter.caption}</p>
@@ -94,36 +98,36 @@ function Hero() {
   );
 }
 
-function Separate({ counts, open }: { counts: Counts; open: (c: Chapter) => void }) {
+function Separate({ counts, open, data, leftLabel, rightLabel }: { counts: Counts; open: (c: Chapter) => void; data: Row[]; leftLabel: string; rightLabel: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 70%", "end 60%"] });
   const draw = useSpring(scrollYProgress, { stiffness: 90, damping: 24 });
   return (
     <section ref={ref} className="relative px-2 sm:px-6 max-w-4xl mx-auto">
       <div className="sticky top-0 z-20 -mx-2 sm:-mx-6 px-3 py-2 bg-background/85 backdrop-blur grid grid-cols-2 gap-2 border-b-2 border-[hsl(var(--ink)/0.12)]">
-        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-bub sticker-sm" /><span className="font-display font-extrabold text-bub text-lg">Bubbu</span><span className="text-[10px] font-bold text-muted-foreground">him</span></div>
-        <div className="flex items-center gap-2 justify-end"><span className="text-[10px] font-bold text-muted-foreground">her</span><span className="font-display font-extrabold text-mun text-lg">Munnu</span><span className="h-3 w-3 rounded-full bg-mun sticker-sm" /></div>
+        <div className="flex items-center gap-2"><span className="h-3 w-3 rounded-full bg-bub sticker-sm" /><span className="font-display font-extrabold text-bub text-lg">Bubbu</span><span className="text-[10px] font-bold text-muted-foreground">{leftLabel}</span></div>
+        <div className="flex items-center gap-2 justify-end"><span className="text-[10px] font-bold text-muted-foreground">{rightLabel}</span><span className="font-display font-extrabold text-mun text-lg">Munnu</span><span className="h-3 w-3 rounded-full bg-mun sticker-sm" /></div>
       </div>
-      {/* two rails */}
       <div className="absolute top-12 bottom-0 left-[25%] w-1 -translate-x-1/2 rounded-full bg-bub/15" />
       <div className="absolute top-12 bottom-0 left-[75%] w-1 -translate-x-1/2 rounded-full bg-mun/15" />
       <motion.div style={{ scaleY: draw }} className="absolute top-12 bottom-0 left-[25%] w-1 -translate-x-1/2 rounded-full bg-bub origin-top" />
       <motion.div style={{ scaleY: draw }} className="absolute top-12 bottom-0 left-[75%] w-1 -translate-x-1/2 rounded-full bg-mun origin-top" />
 
       <div className="relative pt-8 pb-4 space-y-8">
-        {rows.map((r, i) => (
+        {data.map((r, i) => (
           <div key={i} className="grid grid-cols-2 gap-2.5 sm:gap-8 items-start">
             {[r.left, r.right].map((c, j) => (
-              <div key={j} className={`relative flex flex-col items-center gap-2 ${!c ? "" : j === 1 && !r.left ? "mt-6" : ""}`}>
+              <div key={j} className={`relative flex flex-col items-center gap-2 ${c && j === 1 && !r.left ? "mt-6" : ""}`}>
                 {c ? (
                   <>
+                    {c.script && <ScriptDrift script={c.script} />}
                     <Dot chapter={c} count={counts[c.id] ?? 0} color={j === 0 ? "bg-bub" : "bg-mun"} onOpen={() => open(c)} />
                     <StoryCard chapter={c} count={counts[c.id] ?? 0} side={j === 0 ? "left" : "right"} onOpen={() => open(c)} />
                   </>
                 ) : (
                   <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
                     className="font-hand text-lg text-muted-foreground text-center px-2 pt-16 leading-5 bg-background">
-                    {j === 0 ? (i === 0 ? "not born yet. no rush." : "meanwhile, still doing homework…") : (i === 1 ? "two years old and already the boss" : "meanwhile, still topping things…")}
+                    {(j === 0 ? r.leftNote : r.rightNote) ?? "meanwhile…"}
                   </motion.p>
                 )}
               </div>
@@ -135,7 +139,90 @@ function Separate({ counts, open }: { counts: Counts; open: (c: Chapter) => void
   );
 }
 
-function Converge({ count, onOpen }: { count: number; onOpen: () => void }) {
+function Split({ label }: { label: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "end 50%"] });
+  const p = useSpring(scrollYProgress, { stiffness: 80, damping: 20 });
+  return (
+    <section ref={ref} className="relative max-w-4xl mx-auto px-4 pt-10">
+      <motion.p initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="font-hand text-3xl text-center">{label}</motion.p>
+      <svg viewBox="0 0 400 200" preserveAspectRatio="none" className="w-full h-[150px] sm:h-[200px] block mt-2">
+        <path d="M200 0 C200 100 100 80 100 200" fill="none" stroke="hsl(var(--bub) / .15)" strokeWidth={6} strokeLinecap="round" />
+        <path d="M200 0 C200 100 300 80 300 200" fill="none" stroke="hsl(var(--mun) / .15)" strokeWidth={6} strokeLinecap="round" />
+        <motion.path style={{ pathLength: p }} d="M200 0 C200 100 100 80 100 200" fill="none" stroke="hsl(var(--bub))" strokeWidth={6} strokeLinecap="round" />
+        <motion.path style={{ pathLength: p }} d="M200 0 C200 100 300 80 300 200" fill="none" stroke="hsl(var(--mun))" strokeWidth={6} strokeLinecap="round" strokeDasharray="1 14" />
+      </svg>
+    </section>
+  );
+}
+
+function CenterChapter({ chapter, count, onOpen }: { chapter: Chapter; count: number; onOpen: () => void }) {
+  return (
+    <div className="relative flex flex-col items-center gap-3 max-w-md mx-auto px-5">
+      <Dot chapter={chapter} count={count} color="bg-sun" onOpen={onOpen} />
+      <StoryCard chapter={chapter} count={count} side="center" onOpen={onOpen} />
+    </div>
+  );
+}
+
+function LongDistance({ counts, open }: { counts: Counts; open: (c: Chapter) => void }) {
+  return (
+    <>
+      <Split label="then, a plane ticket…" />
+      <Separate counts={counts} open={open} data={distanceRows} leftLabel="NYC" rightLabel="Bengaluru" />
+      <div className="relative py-6">
+        <div className="absolute inset-y-0 left-1/2 w-0 border-l-4 border-dashed border-mun/40" />
+        <div className="relative space-y-10">
+          <CenterChapter chapter={timeDiff} count={counts[timeDiff.id] ?? 0} onOpen={() => open(timeDiff)} />
+          <CenterChapter chapter={videoCalls} count={counts[videoCalls.id] ?? 0} onOpen={() => open(videoCalls)} />
+        </div>
+        <motion.p initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}
+          className="relative mt-8 font-hand text-2xl text-center px-8 bg-background">
+          12,500 km is just a number. So is 9.5 hours.
+        </motion.p>
+      </div>
+    </>
+  );
+}
+
+function Wedding({ counts, open }: { counts: Counts; open: (c: Chapter) => void }) {
+  const count = counts[wedding.id] ?? 0;
+  return (
+    <section className="relative mt-16 overflow-hidden bg-ink text-cream border-y-[3px] border-ink">
+      <Petals />
+      <div className="relative max-w-xl mx-auto px-4 py-16 text-center">
+        <motion.span initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ type: "spring" }}
+          className="inline-block bg-sun text-ink rounded-full px-3 py-1 text-xs font-extrabold sticker-sm">someday, 2029</motion.span>
+        <motion.h2 initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ type: "spring" }}
+          className="font-display font-extrabold text-[40px] leading-[0.95] sm:text-6xl mt-4 text-sun [-webkit-text-stroke:1.5px_hsl(var(--cream))] [paint-order:stroke]">
+          The big fat Telugu-Marathi wedding
+        </motion.h2>
+        <p className="font-hand text-2xl mt-3">a dream, written down so the universe can read it</p>
+        <motion.button data-testid="button-checkpoint-wedding-2029" onClick={() => open(wedding)}
+          initial={{ opacity: 0, scale: 0.85, y: 40 }} whileInView={{ opacity: 1, scale: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }}
+          transition={{ type: "spring", stiffness: 80, damping: 14 }} whileTap={{ scale: 0.97 }}
+          className="relative block w-full mt-8 rounded-[24px] sticker overflow-hidden">
+          <Mandap />
+          <span className="absolute bottom-3 right-3 flex items-center gap-1 bg-cream text-ink text-xs font-extrabold rounded-full px-3 py-1 sticker-sm">
+            <NotebookPen className="h-3 w-3" /> {count > 0 ? `${count} note${count > 1 ? "s" : ""}` : "add a note"}
+          </span>
+        </motion.button>
+        <p className="mt-6 text-[15px] font-bold max-w-sm mx-auto text-cream/90">
+          He in a cream sherwani and saffron safa. She in red and gold, jewellery catching the firelight. Marigolds everywhere. Two families, one very loud dhol.
+        </p>
+        <div className="mt-10 grid grid-cols-2 gap-3 text-ink">
+          {weddingMoments.map((c, i) => (
+            <div key={c.id} className={i === 2 ? "col-span-2 max-w-xs mx-auto w-full" : ""}>
+              <StoryCard chapter={c} count={counts[c.id] ?? 0} side={i % 2 ? "right" : "left"} onOpen={() => open(c)} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Converge({ chapter, count, onOpen, lead, children }: { chapter: Chapter; count: number; onOpen: () => void; lead: string; children?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "center 50%"] });
   const p = useSpring(scrollYProgress, { stiffness: 80, damping: 20 });
@@ -151,9 +238,9 @@ function Converge({ count, onOpen }: { count: number; onOpen: () => void }) {
       <div className="relative flex flex-col items-center -mt-6">
         <motion.div style={{ scale: heartScale }} className="relative">
           <span className="absolute inset-0 rounded-full bg-mun pulse-ring" />
-          <button data-testid="button-checkpoint-met-gym-2025" onClick={onOpen} className="relative h-16 w-16 rounded-full bg-mun sticker grid place-items-center active:scale-90 transition-transform" aria-label="Notes for the meeting">
+          <button data-testid={`button-heart-${chapter.id}`} onClick={onOpen} className="relative h-16 w-16 rounded-full bg-mun sticker grid place-items-center active:scale-90 transition-transform" aria-label={`Notes for ${chapter.title}`}>
             <svg viewBox="-12 -12 24 18" className="w-9"><Heart x={0} y={0} s={1} fill="#FFC22E" /></svg>
-            {count > 0 && <span data-testid="badge-count-met-gym-2025" className="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-sun text-xs font-extrabold grid place-items-center sticker-sm">{count}</span>}
+            {count > 0 && <span data-testid={`badge-heart-${chapter.id}`} className="absolute -top-2 -right-2 min-w-[22px] h-[22px] px-1 rounded-full bg-sun text-xs font-extrabold grid place-items-center sticker-sm">{count}</span>}
           </button>
         </motion.div>
         {Array.from({ length: 10 }).map((_, i) => {
@@ -166,9 +253,10 @@ function Converge({ count, onOpen }: { count: number; onOpen: () => void }) {
           );
         })}
         <motion.p initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-          className="mt-5 font-hand text-3xl text-center">and then, finally —</motion.p>
+          className="mt-5 font-hand text-3xl text-center">{lead}</motion.p>
+        {children}
         <div className="w-full max-w-md mt-4">
-          <StoryCard chapter={meeting} count={count} side="center" onOpen={onOpen} />
+          <StoryCard chapter={chapter} count={count} side="center" onOpen={onOpen} />
         </div>
       </div>
     </section>
@@ -204,7 +292,7 @@ function Together({ counts, open }: { counts: Counts; open: (c: Chapter) => void
 function Finale({ count, onOpen }: { count: number; onOpen: () => void }) {
   const hearts = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ x: (i * 37) % 100, d: (i % 5) * 0.4, s: 0.6 + (i % 4) * 0.25 })), []);
   return (
-    <section className="relative mt-10 overflow-hidden bg-mun text-cream border-t-[3px] border-ink">
+    <section className="relative overflow-hidden bg-mun text-cream border-t-[3px] border-ink">
       {hearts.map((h, i) => (
         <motion.svg key={i} viewBox="-12 -12 24 18" className="absolute w-8 pointer-events-none" style={{ left: `${h.x}%`, scale: h.s }}
           initial={{ y: 700, opacity: 0 }} whileInView={{ y: -80, opacity: [0, 1, 1, 0] }} viewport={{ once: false }}
@@ -250,15 +338,19 @@ export default function Home() {
   const counts = useMemo<Counts>(() => Object.fromEntries((summary.data?.byCheckpoint ?? []).map((b) => [b.checkpointId, b.count])), [summary.data]);
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
-  const finale: Chapter = { id: "finale-forever", year: "Forever", scene: "couple", title: "The next chapter", caption: "" };
 
   return (
     <main className="paper dots relative min-h-[100dvh] overflow-x-hidden">
       <motion.div style={{ scaleX: bar }} className="fixed top-0 left-0 right-0 h-1.5 z-40 origin-left bg-[linear-gradient(90deg,hsl(var(--bub)),hsl(var(--sun)),hsl(var(--mun)))]" />
       <Hero />
-      <Separate counts={counts} open={setActive} />
-      <Converge count={counts[meeting.id] ?? 0} onOpen={() => setActive(meeting)} />
+      <Separate counts={counts} open={setActive} data={rows} leftLabel="him" rightLabel="her" />
+      <Converge chapter={meeting} count={counts[meeting.id] ?? 0} onOpen={() => setActive(meeting)} lead="and then, finally — in Bengaluru">
+        <BangaloreBand />
+      </Converge>
       <Together counts={counts} open={setActive} />
+      <LongDistance counts={counts} open={setActive} />
+      <Converge chapter={reunion} count={counts[reunion.id] ?? 0} onOpen={() => setActive(reunion)} lead="a few more sleeps, then —" />
+      <Wedding counts={counts} open={setActive} />
       <Finale count={counts[finale.id] ?? 0} onOpen={() => setActive(finale)} />
 
       <motion.button
