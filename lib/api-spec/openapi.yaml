@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: memories
+    description: Memory notes attached to timeline checkpoints
 paths:
   /healthz:
     get:
@@ -24,6 +26,73 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /memories:
+    get:
+      operationId: listMemories
+      tags: [memories]
+      summary: List memory notes, optionally for one checkpoint
+      parameters:
+        - name: checkpointId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Memories, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Memory"
+    post:
+      operationId: createMemory
+      tags: [memories]
+      summary: Add a memory note to a checkpoint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemoryInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Memory"
+        "400":
+          description: Invalid input
+  /memories/{id}:
+    delete:
+      operationId: deleteMemory
+      tags: [memories]
+      summary: Delete a memory note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+  /memories/summary:
+    get:
+      operationId: getMemorySummary
+      tags: [memories]
+      summary: Count of memories per checkpoint plus total
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemorySummary"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +102,34 @@ components:
           type: string
       required:
         - status
-
+    Memory:
+      type: object
+      required: [id, checkpointId, author, text, createdAt]
+      properties:
+        id: { type: integer }
+        checkpointId: { type: string }
+        author: { type: string }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    MemoryInput:
+      type: object
+      required: [checkpointId, text]
+      properties:
+        checkpointId: { type: string, minLength: 1, maxLength: 64 }
+        author: { type: string, maxLength: 40 }
+        text: { type: string, minLength: 1, maxLength: 4000 }
+    CheckpointCount:
+      type: object
+      required: [checkpointId, count]
+      properties:
+        checkpointId: { type: string }
+        count: { type: integer }
+    MemorySummary:
+      type: object
+      required: [total, byCheckpoint]
+      properties:
+        total: { type: integer }
+        byCheckpoint:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckpointCount"

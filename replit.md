@@ -1,6 +1,6 @@
-# [Project name]
+# Bubbu & Munnu
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+A phone-first, scroll-animated cartoon love-story timeline (Bubbu on the left, Munnu on the right, merging at the 2025 gym meeting) where every checkpoint opens a popup to leave memory notes saved in Postgres (`memories` table, `/api/memories`).
 
 ## Run & Operate
 

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Bubbu & Munnu"
+description = "A mobile-first, scroll-animated cartoon love story timeline for Munnu, showing Bubbu's and Munnu's separate life paths side by side until they meet at a gym in 2025, then a merged couple timeline. Each checkpoint opens a note popup where she can add memories, saved to the backend."
+version = "1.0.0"
+id = "artifacts/our-story"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19644
+
+[services.development]
+run = "pnpm --filter @workspace/our-story run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/our-story", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/our-story/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19644"
+BASE_PATH = "/"
