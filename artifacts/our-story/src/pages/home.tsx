@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useScroll, useSpring, useTransform } from "framer-motion";
 import { ChevronDown, NotebookPen } from "lucide-react";
-import { useGetMemorySummary, getGetMemorySummaryQueryKey } from "@workspace/api-client-react";
+import { useMemories } from "@/lib/memories";
 import { rows, meeting, together, distanceRows, timeDiff, videoCalls, reunion, wedding, weddingMoments, finale, type Chapter, type Row } from "@/lib/story";
 import { Boy, Girl, Heart } from "@/components/scenes";
 import { scenes } from "@/components/scene-registry";
@@ -334,8 +334,11 @@ function Finale({ count, onOpen }: { count: number; onOpen: () => void }) {
 export default function Home() {
   const [active, setActive] = useState<Chapter | null>(null);
   const [allOpen, setAllOpen] = useState(false);
-  const summary = useGetMemorySummary({ query: { queryKey: getGetMemorySummaryQueryKey() } });
-  const counts = useMemo<Counts>(() => Object.fromEntries((summary.data?.byCheckpoint ?? []).map((b) => [b.checkpointId, b.count])), [summary.data]);
+  const memories = useMemories();
+  const counts = useMemo<Counts>(() => memories.reduce<Counts>((result, memory) => {
+    result[memory.checkpointId] = (result[memory.checkpointId] ?? 0) + 1;
+    return result;
+  }, {}), [memories]);
   const { scrollYProgress } = useScroll();
   const bar = useSpring(scrollYProgress, { stiffness: 120, damping: 30 });
 
@@ -363,7 +366,7 @@ export default function Home() {
         <NotebookPen className="h-5 w-5" />
         <span className="text-sm">Notes</span>
         <span data-testid="text-total-memories" className="bg-ink text-cream text-xs rounded-full min-w-6 h-6 px-1.5 grid place-items-center">
-          {summary.isLoading ? "·" : summary.data?.total ?? 0}
+          {memories.length}
         </span>
       </motion.button>
 

@@ -1,15 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { useQueryClient } from "@tanstack/react-query";
-import { X, Trash2, Send, PenLine, RefreshCw } from "lucide-react";
-import {
-  useListMemories,
-  getListMemoriesQueryKey,
-  useCreateMemory,
-  useDeleteMemory,
-  getGetMemorySummaryQueryKey,
-} from "@workspace/api-client-react";
-import type { Memory } from "@workspace/api-client-react";
+import { X, Trash2, Send, PenLine } from "lucide-react";
+import { addMemory, deleteMemory, useMemories, type Memory } from "@/lib/memories";
 import { chapterById, allChapters, type Chapter } from "@/lib/story";
 import { scenes } from "@/components/scene-registry";
 
@@ -98,41 +90,20 @@ function NoteCard({ m, onDelete, deleting }: { m: Memory; onDelete: () => void; 
   );
 }
 
-function useInvalidate() {
-  const qc = useQueryClient();
-  return () => {
-    qc.invalidateQueries({ queryKey: getListMemoriesQueryKey() });
-    qc.invalidateQueries({ queryKey: getGetMemorySummaryQueryKey() });
-  };
-}
-
-function Skeleton() {
-  return (
-    <div className="space-y-3">
-      {[0, 1].map((i) => <div key={i} className="h-20 rounded-2xl bg-muted animate-pulse" />)}
-    </div>
-  );
-}
-
 export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null; onClose: () => void }) {
   const checkpointId = chapter?.id ?? "";
   const [author, setAuthor] = useAuthor();
   const [text, setText] = useState("");
   const [editName, setEditName] = useState(false);
-  const invalidate = useInvalidate();
-  const list = useListMemories({ checkpointId }, { query: { enabled: !!checkpointId, queryKey: getListMemoriesQueryKey({ checkpointId }) } });
-  const create = useCreateMemory();
-  const del = useDeleteMemory();
+  const memories = useMemories(checkpointId);
 
   useEffect(() => { setText(""); }, [checkpointId]);
 
   const submit = () => {
     const t = text.trim();
     if (!t || !checkpointId) return;
-    create.mutate(
-      { data: { checkpointId, author: author.trim().slice(0, 40) || "Munnu", text: t.slice(0, 4000) } },
-      { onSuccess: () => { setText(""); invalidate(); } },
-    );
+    addMemory({ checkpointId, author: author.trim().slice(0, 40) || "Munnu", text: t.slice(0, 4000) });
+    setText("");
   };
 
   const Scene = chapter ? scenes[chapter.scene] : null;
@@ -178,23 +149,19 @@ export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null;
               <motion.button
                 whileTap={{ scale: 0.9, rotate: -4 }}
                 data-testid="button-save-memory"
-                disabled={!text.trim() || create.isPending}
+                disabled={!text.trim()}
                 onClick={submit}
                 className="shrink-0 flex items-center gap-1.5 bg-mun text-white font-extrabold rounded-full px-4 py-2 sticker-sm disabled:opacity-50"
               >
-                <Send className="h-4 w-4" /> {create.isPending ? "Saving" : "Pin it"}
+                <Send className="h-4 w-4" /> Pin it
               </motion.button>
             </div>
-            {create.isError && <p className="text-destructive text-xs font-bold mt-2">That didn't stick. Try once more?</p>}
           </div>
 
           <div className="mt-5 mb-2">
             <h4 className="font-display text-lg font-bold mb-2">Pinned here</h4>
-            {list.isLoading ? <Skeleton /> : list.isError ? (
-              <button data-testid="button-retry-memories" onClick={() => list.refetch()} className="w-full text-sm font-bold bg-muted rounded-2xl p-4 flex items-center justify-center gap-2">
-                <RefreshCw className="h-4 w-4" /> Couldn't load. Tap to retry.
-              </button>
-            ) : !list.data?.length ? (
+            <p className="text-xs font-semibold text-muted-foreground mb-3">Saved privately on this device.</p>
+            {!memories.length ? (
               <div className="text-center rounded-2xl border-2 border-dashed border-[hsl(var(--ink)/0.25)] p-5">
                 <p className="font-hand text-2xl">This page is still blank.</p>
                 <p className="text-xs font-semibold text-muted-foreground">Be the first scribble.</p>
@@ -202,9 +169,9 @@ export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null;
             ) : (
               <ul className="space-y-3">
                 <AnimatePresence>
-                  {list.data.map((m) => (
-                    <NoteCard key={m.id} m={m} deleting={del.isPending && del.variables?.id === m.id}
-                      onDelete={() => del.mutate({ id: m.id }, { onSuccess: invalidate })} />
+                  {memories.map((m) => (
+                    <NoteCard key={m.id} m={m} deleting={false}
+                      onDelete={() => deleteMemory(m.id)} />
                   ))}
                 </AnimatePresence>
               </ul>
@@ -217,26 +184,21 @@ export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null;
 }
 
 export function AllMemoriesSheet({ open, onClose, onJump }: { open: boolean; onClose: () => void; onJump: (c: Chapter) => void }) {
-  const list = useListMemories(undefined, { query: { enabled: open, queryKey: getListMemoriesQueryKey() } });
-  const del = useDeleteMemory();
-  const invalidate = useInvalidate();
+  const memories = useMemories();
 
   const groups = allChapters
-    .map((c) => ({ c, items: (list.data ?? []).filter((m) => m.checkpointId === c.id) }))
+    .map((c) => ({ c, items: memories.filter((m) => m.checkpointId === c.id) }))
     .filter((g) => g.items.length);
-  const orphans = (list.data ?? []).filter((m) => !chapterById(m.checkpointId));
+  const orphans = memories.filter((m) => !chapterById(m.checkpointId));
 
   return (
     <Sheet open={open} onClose={onClose} testId="sheet-all-memories">
       <div className="px-5 pt-1">
         <h3 className="font-display text-[28px] font-extrabold leading-8 pr-10">The margin notes</h3>
         <p className="text-sm font-semibold text-muted-foreground">Every scribble Munnu has left in this book.</p>
+        <p className="text-xs font-semibold text-muted-foreground mt-1">Saved privately on this device.</p>
         <div className="mt-4 space-y-6 mb-2">
-          {list.isLoading ? <Skeleton /> : list.isError ? (
-            <button data-testid="button-retry-all" onClick={() => list.refetch()} className="w-full text-sm font-bold bg-muted rounded-2xl p-4 flex items-center justify-center gap-2">
-              <RefreshCw className="h-4 w-4" /> Couldn't load. Tap to retry.
-            </button>
-          ) : !groups.length && !orphans.length ? (
+          {!groups.length && !orphans.length ? (
             <div className="text-center rounded-2xl border-2 border-dashed border-[hsl(var(--ink)/0.25)] p-6">
               <p className="font-hand text-2xl">No notes yet.</p>
               <p className="text-xs font-semibold text-muted-foreground">Tap any chapter dot to start writing.</p>
@@ -252,8 +214,8 @@ export function AllMemoriesSheet({ open, onClose, onJump }: { open: boolean; onC
                   <ul className="space-y-3">
                     <AnimatePresence>
                       {items.map((m) => (
-                        <NoteCard key={m.id} m={m} deleting={del.isPending && del.variables?.id === m.id}
-                          onDelete={() => del.mutate({ id: m.id }, { onSuccess: invalidate })} />
+                        <NoteCard key={m.id} m={m} deleting={false}
+                          onDelete={() => deleteMemory(m.id)} />
                       ))}
                     </AnimatePresence>
                   </ul>
@@ -264,8 +226,8 @@ export function AllMemoriesSheet({ open, onClose, onJump }: { open: boolean; onC
                   <h4 className="font-display text-lg font-bold mb-2">Loose pages</h4>
                   <ul className="space-y-3">
                     {orphans.map((m) => (
-                      <NoteCard key={m.id} m={m} deleting={del.isPending && del.variables?.id === m.id}
-                        onDelete={() => del.mutate({ id: m.id }, { onSuccess: invalidate })} />
+                      <NoteCard key={m.id} m={m} deleting={false}
+                        onDelete={() => deleteMemory(m.id)} />
                     ))}
                   </ul>
                 </section>
