@@ -110,19 +110,19 @@ export const baseScenes: Record<string, () => ReactNode> = {
       <Boy x={132} y={60} s={0.7} />
     </Frame>
   ),
-  village: () => (
-    <Frame bg="#C9F5D2">
+  hillschool: () => (
+    <Frame bg="#CFEFFF">
       <circle cx={130} cy={20} r={10} fill={SUN} {...sk} />
-      <path d="M0 70 Q40 50 80 66 T160 60 L160 110 L0 110Z" fill="#7BD66B" {...sk} />
-      <rect x={50} y={46} width={50} height={30} fill="#FFE2A8" {...sk} />
-      <path d="M44 48 L75 28 L106 48Z" fill="#E86A3A" {...sk} />
-      <rect x={70} y={58} width={10} height={18} fill={INK} />
-      <rect x={14} y={50} width={6} height={22} fill="#9A5B32" {...sk} />
-      <circle cx={17} cy={44} r={13} fill="#3FB56B" {...sk} />
-      <rect x={136} y={56} width={5} height={18} fill="#9A5B32" {...sk} />
-      <circle cx={138} cy={50} r={10} fill="#3FB56B" {...sk} />
-      {[10, 30, 110, 130, 150].map((x) => <path key={x} d={`M${x} 98 l3 -8 l3 8`} fill="none" stroke="#2A8F4A" strokeWidth={1.6} />)}
-      <Girl x={115} y={78} s={0.7} />
+      <path d="M0 58 L34 27 L60 52 L93 20 L128 54 L160 34 L160 78 L0 78Z" fill="#78B98A" {...sk} />
+      <path d="M0 66 L42 43 L69 62 L112 38 L160 63 L160 82 L0 82Z" fill="#A3D49C" {...sk} />
+      <rect x={25} y={50} width={86} height={42} fill="#FFF0C2" {...sk} />
+      <path d="M18 52 L68 33 L118 52Z" fill="#E86A3A" {...sk} />
+      <rect x={60} y={68} width={16} height={24} fill={INK} />
+      {[34, 48, 86, 100].map((x) => <rect key={x} x={x} y={60} width={9} height={10} fill="#BFF1FF" {...sk} />)}
+      <rect x={0} y={92} width={160} height={18} fill="#9AA4C8" {...sk} />
+      <Girl x={132} y={80} s={0.68} />
+      <circle cx={144} cy={45} r={9} fill={SUN} {...sk} />
+      <path d="M140 45 l3 3 l6 -7" fill="none" stroke={INK} strokeWidth={2} />
     </Frame>
   ),
   marks100: () => (

@@ -22,6 +22,14 @@ The published project URL is:
 
 <https://kaushalquantum002.github.io/ParallelHearts/>
 
-GitHub Pages cannot run the original database API. Margin notes are therefore
-stored in the visitor's browser and remain private to that browser/device.
-They are removed if that browser's site data is cleared.
+Submitted comments are collected publicly in [STORY_NOTES.md](./STORY_NOTES.md).
+Each entry links back to the exact chapter where the note was made. GitHub
+sign-in and confirmation on the new Issue page are required to submit one.
+
+GitHub Pages cannot run the original database API, so a local copy of each
+margin note is also stored in the visitor's browser. That copy is private to
+the browser/device and is removed if its site data is cleared.
+
+The password screen is a visual privacy curtain only. Because GitHub Pages is
+static hosting, it does not prevent someone technical from inspecting the
+published files.

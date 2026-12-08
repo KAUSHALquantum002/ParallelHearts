@@ -40,13 +40,14 @@ function StoryCard({ chapter, count, side, onOpen }: { chapter: Chapter; count: 
   return (
     <motion.button
       data-testid={`card-chapter-${chapter.id}`}
+      id={`chapter-${chapter.id}`}
       onClick={onOpen}
       initial={{ opacity: 0, y: 40, x: side === "left" ? -24 : side === "right" ? 24 : 0, rotate: tilt * 3 }}
       whileInView={{ opacity: 1, y: 0, x: 0, rotate: tilt }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ type: "spring", stiffness: 120, damping: 16 }}
       whileTap={{ scale: 0.96 }}
-      className={`relative w-full text-left bg-card sticker rounded-[18px] p-1.5 sm:p-2.5 ${chapter.badge ? "outline-dashed outline-2 outline-offset-4 outline-mun" : ""}`}
+      className={`relative w-full scroll-mt-20 text-left bg-card sticker rounded-[18px] p-1.5 sm:p-2.5 ${chapter.badge ? "outline-dashed outline-2 outline-offset-4 outline-mun" : ""}`}
     >
       <Scene />
       <div className="px-1 pt-1.5 pb-1">
@@ -188,7 +189,7 @@ function LongDistance({ counts, open }: { counts: Counts; open: (c: Chapter) => 
 function Wedding({ counts, open }: { counts: Counts; open: (c: Chapter) => void }) {
   const count = counts[wedding.id] ?? 0;
   return (
-    <section className="relative mt-16 overflow-hidden bg-ink text-cream border-y-[3px] border-ink">
+    <section id={`chapter-${wedding.id}`} className="relative scroll-mt-8 mt-16 overflow-hidden bg-ink text-cream border-y-[3px] border-ink">
       <Petals />
       <div className="relative max-w-xl mx-auto px-4 py-16 text-center">
         <motion.span initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ type: "spring" }}
@@ -292,7 +293,7 @@ function Together({ counts, open }: { counts: Counts; open: (c: Chapter) => void
 function Finale({ count, onOpen }: { count: number; onOpen: () => void }) {
   const hearts = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ x: (i * 37) % 100, d: (i % 5) * 0.4, s: 0.6 + (i % 4) * 0.25 })), []);
   return (
-    <section className="relative overflow-hidden bg-mun text-cream border-t-[3px] border-ink">
+    <section id={`chapter-${finale.id}`} className="relative scroll-mt-8 overflow-hidden bg-mun text-cream border-t-[3px] border-ink">
       {hearts.map((h, i) => (
         <motion.svg key={i} viewBox="-12 -12 24 18" className="absolute w-8 pointer-events-none" style={{ left: `${h.x}%`, scale: h.s }}
           initial={{ y: 700, opacity: 0 }} whileInView={{ y: -80, opacity: [0, 1, 1, 0] }} viewport={{ once: false }}

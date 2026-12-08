@@ -41,9 +41,9 @@ export const rows: Row[] = [
     left: B({ id: "bubbu-school", year: "2008", scene: "cityschool", script: "marathi",
       title: "Big city, big school bag",
       caption: "Assembly at 7:40, tiffin finished by 8:10. A legend in the making." }),
-    right: M({ id: "munnu-school", year: "2006", scene: "village", script: "telugu",
-      title: "Fields, trees, one bell",
-      caption: "A little school between paddy fields. She was the topper the mangoes whispered about." }),
+    right: M({ id: "munnu-school", year: "2006", scene: "hillschool", script: "telugu",
+      title: "School days by hills % sea",
+      caption: "A regular school with green hills in the background. She was the topper in school — naturally." }),
   },
   {
     leftNote: "meanwhile, still doing homework…",

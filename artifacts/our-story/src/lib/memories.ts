@@ -65,6 +65,7 @@ export function addMemory(input: Omit<Memory, "id" | "createdAt">) {
     createdAt: new Date().toISOString(),
   };
   writeMemories([...memories, memory]);
+  return memory;
 }
 
 export function deleteMemory(id: number) {

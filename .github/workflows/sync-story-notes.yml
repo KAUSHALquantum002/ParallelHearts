@@ -1,0 +1,108 @@
+name: Sync story notes
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+
+concurrency:
+  group: story-notes
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate STORY_NOTES.md
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const marker = '<!-- parallel-hearts-story-note -->';
+            const decodeField = (body, name) => {
+              const match = body.match(new RegExp(`<!-- ${name}:([^\\n]*?) -->`));
+              if (!match) return '';
+              try { return decodeURIComponent(match[1]); } catch { return ''; }
+            };
+            const inline = (value, fallback) => (value || fallback)
+              .replace(/[\[\]<>`]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
+              .slice(0, 160);
+            const quote = (value) => value
+              .replace(/\r/g, '')
+              .replace(/<!--/g, '&lt;!--')
+              .trim()
+              .slice(0, 4000)
+              .split('\n')
+              .map((line) => `> ${line}`)
+              .join('\n');
+
+            const issues = await github.paginate(github.rest.issues.listForRepo, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'all',
+              per_page: 100,
+            });
+
+            const notes = issues
+              .filter((issue) => !issue.pull_request && issue.body?.includes(marker))
+              .map((issue) => {
+                const body = issue.body || '';
+                const checkpoint = decodeField(body, 'checkpoint').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 80);
+                const title = inline(decodeField(body, 'chapter-title'), 'Story chapter');
+                const year = inline(decodeField(body, 'chapter-year'), '');
+                const author = inline(decodeField(body, 'note-author'), 'Anonymous');
+                const editableNote = body.match(/<!-- note:start -->\n([\s\S]*?)\n<!-- note:end -->/);
+                const text = quote(editableNote?.[1] || '');
+                const storyUrl = `https://kaushalquantum002.github.io/ParallelHearts/#chapter-${checkpoint}`;
+                const status = issue.state === 'closed' ? 'resolved' : 'open';
+                return { issue, title, year, author, text, storyUrl, status };
+              })
+              .filter((note) => note.text);
+
+            const sections = notes.map(({ issue, title, year, author, text, storyUrl, status }) => [
+              `## [${title}${year ? ` — ${year}` : ''}](${storyUrl})`,
+              '',
+              text,
+              '',
+              `— **${author}** · ${new Date(issue.created_at).toISOString().slice(0, 10)} · [GitHub note #${issue.number}](${issue.html_url}) · ${status}`,
+            ].join('\n'));
+
+            const content = [
+              '# Story Notes',
+              '',
+              'Notes submitted from the Parallel Hearts story. This file is generated from GitHub Issues; edit the linked issue rather than this file.',
+              '',
+              sections.length ? sections.join('\n\n---\n\n') : '_No story notes have been submitted yet._',
+              '',
+            ].join('\n');
+
+            let existing;
+            try {
+              existing = await github.rest.repos.getContent({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                path: 'STORY_NOTES.md',
+              });
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+
+            const current = existing?.data && !Array.isArray(existing.data) && 'content' in existing.data
+              ? Buffer.from(existing.data.content, 'base64').toString('utf8')
+              : null;
+            if (current === content) return;
+
+            await github.rest.repos.createOrUpdateFileContents({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              path: 'STORY_NOTES.md',
+              message: 'Update submitted story notes',
+              content: Buffer.from(content).toString('base64'),
+              sha: existing?.data && !Array.isArray(existing.data) && 'sha' in existing.data ? existing.data.sha : undefined,
+              branch: context.payload.repository.default_branch,
+            });

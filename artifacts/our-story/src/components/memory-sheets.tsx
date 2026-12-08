@@ -5,6 +5,35 @@ import { addMemory, deleteMemory, useMemories, type Memory } from "@/lib/memorie
 import { chapterById, allChapters, type Chapter } from "@/lib/story";
 import { scenes } from "@/components/scene-registry";
 
+const NEW_ISSUE_URL = "https://github.com/KAUSHALquantum002/ParallelHearts/issues/new";
+
+function issueUrl(memory: Memory, chapter: Chapter) {
+  const storyUrl = new URL(`#chapter-${chapter.id}`, window.location.href).toString();
+  const encoded = (value: string) => encodeURIComponent(value);
+  const body = [
+    "<!-- parallel-hearts-story-note -->",
+    `<!-- checkpoint:${encoded(chapter.id)} -->`,
+    `<!-- chapter-title:${encoded(chapter.title)} -->`,
+    `<!-- chapter-year:${encoded(chapter.year)} -->`,
+    `<!-- note-author:${encoded(memory.author)} -->`,
+    "## Story note",
+    "",
+    `**Chapter:** [${chapter.title} — ${chapter.year}](${storyUrl})`,
+    "",
+    "## Note",
+    "<!-- note:start -->",
+    memory.text.replace(/<!--/g, "&lt;!--"),
+    "<!-- note:end -->",
+    "",
+    `**Author:** ${memory.author}`,
+  ].join("\n");
+  const params = new URLSearchParams({
+    title: `Story note: ${chapter.title}`,
+    body,
+  });
+  return `${NEW_ISSUE_URL}?${params.toString()}`;
+}
+
 function useAuthor() {
   const [author, setAuthor] = useState(() => localStorage.getItem("story-author") || "Munnu");
   useEffect(() => { localStorage.setItem("story-author", author); }, [author]);
@@ -102,8 +131,9 @@ export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null;
   const submit = () => {
     const t = text.trim();
     if (!t || !checkpointId) return;
-    addMemory({ checkpointId, author: author.trim().slice(0, 40) || "Munnu", text: t.slice(0, 4000) });
+    const memory = addMemory({ checkpointId, author: author.trim().slice(0, 40) || "Munnu", text: t.slice(0, 4000) });
     setText("");
+    if (chapter) window.open(issueUrl(memory, chapter), "_blank", "noopener,noreferrer");
   };
 
   const Scene = chapter ? scenes[chapter.scene] : null;
@@ -153,9 +183,10 @@ export function CheckpointSheet({ chapter, onClose }: { chapter: Chapter | null;
                 onClick={submit}
                 className="shrink-0 flex items-center gap-1.5 bg-mun text-white font-extrabold rounded-full px-4 py-2 sticker-sm disabled:opacity-50"
               >
-                <Send className="h-4 w-4" /> Pin it
+                <Send className="h-4 w-4" /> Send note
               </motion.button>
             </div>
+            <p className="mt-2 text-xs font-semibold text-muted-foreground">GitHub will open so you can review and submit the note. Sign-in is required.</p>
           </div>
 
           <div className="mt-5 mb-2">

@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/home';
 import { MotionConfig } from 'framer-motion';
+import { PrivacyGate } from '@/components/privacy-gate';
 import {
   Route,
   Switch,
@@ -35,16 +36,18 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <MotionConfig reducedMotion="user">
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-        </MotionConfig>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <PrivacyGate>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <MotionConfig reducedMotion="user">
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+          </MotionConfig>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </PrivacyGate>
   );
 }
 
